@@ -162,11 +162,11 @@ def vocaloid(request):
     if company:
         queryset = queryset.filter(company=company)
 
-    context = {'vocaloid': queryset, 'search': search, 'company_filter': company_filter}
+    context = {'vocaloid': queryset, 'search': search, 'company_filter': company}
     return render(request, 'app/vocaloid.html', context)
 
 def update_vocaloid(request):
-    gu_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
+    u_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
     if request.method == "POST":
         data = request.POST
         name = data.get('name')
@@ -175,18 +175,18 @@ def update_vocaloid(request):
         release_date = data.get('releaseDate')
         gender = data.get('gender')
 
-        gu_vocaloid.name = name
-        gu_vocaloid.company = company
-        gu_vocaloid.language = language
-        gu_vocaloid.release_date = release_date
-        gu_vocaloid.gender = gender
-        gu_vocaloid.save()
+        u_vocaloid.name = name
+        u_vocaloid.company = company
+        u_vocaloid.language = language
+        u_vocaloid.release_date = release_date
+        u_vocaloid.gender = gender
+        u_vocaloid.save()
         return redirect('V')
 
-    context = {'vocaloid': gu_vocaloid}
+    context = {'vocaloid': u_vocaloid}
     return render(request, 'app/vocaloid_form.html', context)
 
 def delete_vocaloid(request):
-    gd_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
-    gd_vocaloid.delete()
+    d_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
+    d_vocaloid.delete()
     return redirect('V')
