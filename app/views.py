@@ -151,15 +151,18 @@ def vocaloid(request):
         VOCALOID.objects.create(name=name, company=company, language=language, release_date=release_date, gender=gender)
         return redirect('V')
 
-    queryset = VOCALOID.objects.all().order_by('vocaloid')
+    queryset = VOCALOID.objects.all()
     search = request.GET.get('search', '').strip()
+    company = request.GET.get('company', '')
     if search:
         if search.isdigit():
             queryset = queryset.filter(Q(producerid=int(search)) | Q(name__icontains=search))
         else:
             queryset = queryset.filter(name__icontains=search)
+    if company:
+        queryset = queryset.filter(company=company)
 
-    context = {'vocaloid': queryset, 'search': search}
+    context = {'vocaloid': queryset, 'search': search, 'company_filter': company_filter}
     return render(request, 'app/vocaloid.html', context)
 
 def update_vocaloid(request):
