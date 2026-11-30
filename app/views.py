@@ -162,7 +162,7 @@ def vocaloid(request):
     if company:
         queryset = queryset.filter(company=company)
 
-    context = {'vocaloid': queryset, 'search': search, 'company_filter': company}
+    context = {'vocaloid': queryset, 'search': search, 'company': company}
     return render(request, 'app/vocaloid.html', context)
 
 def update_vocaloid(request):
