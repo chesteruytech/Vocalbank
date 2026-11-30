@@ -22,8 +22,17 @@ class Setlist(models.Model):
         db_table = "setlist"
 
 class Song(models.Model):
+    songid = models.AutoField(primary_key=True)
+    vocaloid = models.ForeignKey('VOCALOID', on_delete=models.DO_NOTHING, db_column='vocaloid')
+    producer = models.ForeignKey('Producer', on_delete=models.DO_NOTHING, db_column='producerid')
+    title = models.CharField(max_length=100)
+    releasedate = models.DateField()
+    album = models.CharField(max_length=100, null=True, blank=True)
+    length = models.TimeField()
+    url = models.CharField(max_length=255, null=True, blank=True)
     class Meta:
         db_table = "song"
+        managed = False
 
 class VOCALOIDGender(Enum):
     c = "Chimera"

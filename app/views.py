@@ -1,6 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
-from .models import VOCALOID, Producer
+from django.db import connection, IntegrityError
+from django.db.models import Q
+from django.contrib import messages
+from .models import VOCALOID, Producer, Song
 
 # Create your views here.
 def maintenance(request):
@@ -60,7 +63,7 @@ def producers(request):
             debutyear=request.POST.get('debutyear'),
             isactive=request.POST.get('isactive') == 'on',
         )
-        return redirect('producers')
+        return redirect('P')
 
     queryset = Producer.objects.all().order_by('producerid')
     search = request.GET.get('search', '').strip()
@@ -88,7 +91,7 @@ def update_producer(request, producerid):
         producer.debutyear = request.POST.get('debutyear')
         producer.isactive = request.POST.get('isactive') == 'on'
         producer.save()
-        return redirect('producers')
+        return redirect('P')
     return render(request, 'app/producer_form.html', {'producer': producer})
 
 
@@ -99,7 +102,7 @@ def delete_producer(request, producerid):
             producer.delete()
         except IntegrityError:
             messages.error(request, "Can't delete: this producer still has songs.")
-    return redirect('producers')
+    return redirect('P')
 
 
 def producer_activity_report(request):
@@ -119,3 +122,65 @@ def producer_activity_report(request):
             rows = cursor.fetchall()
     return render(request, 'app/producer_report.html',
                   {'rows': rows, 'year': year, 'month': month})
+
+def songs(request):
+    # ADD
+    if request.method == "POST":
+        Song.objects.create(
+            vocaloid_id=request.POST.get('vocaloid'),
+            producer_id=request.POST.get('producer'),
+            title=request.POST.get('title'),
+            releasedate=request.POST.get('releasedate'),
+            album=request.POST.get('album') or None,
+            length=request.POST.get('length'),
+            url=request.POST.get('url') or None,
+        )
+        return redirect('S')
+
+    queryset = Song.objects.select_related('producer', 'vocaloid').order_by('songid')
+    search = request.GET.get('search', '').strip()
+    producer_filter = request.GET.get('producer', '')
+    if search:
+        if search.isdigit():
+            queryset = queryset.filter(Q(songid=int(search)) | Q(title__icontains=search))
+        else:
+            queryset = queryset.filter(title__icontains=search)
+    if producer_filter:
+        queryset = queryset.filter(producer_id=producer_filter)
+
+    return render(request, 'app/songs.html', {
+        'songs': queryset,
+        'search': search,
+        'producer_filter': producer_filter,
+        'producers': Producer.objects.all().order_by('name'),
+        'vocaloids': VOCALOID.objects.all().order_by('name'),
+    })
+
+
+def update_song(request, songid):
+    song = get_object_or_404(Song, pk=songid)
+    if request.method == "POST":
+        song.vocaloid_id = request.POST.get('vocaloid')
+        song.producer_id = request.POST.get('producer')
+        song.title = request.POST.get('title')
+        song.releasedate = request.POST.get('releasedate')
+        song.album = request.POST.get('album') or None
+        song.length = request.POST.get('length')
+        song.url = request.POST.get('url') or None
+        song.save()
+        return redirect('S')
+    return render(request, 'app/song_form.html', {
+        'song': song,
+        'producers': Producer.objects.all().order_by('name'),
+        'vocaloids': VOCALOID.objects.all().order_by('name'),
+    })
+
+
+def delete_song(request, songid):
+    song = get_object_or_404(Song, pk=songid)
+    if request.method == "POST":
+        try:
+            song.delete()
+        except IntegrityError:
+            messages.error(request, "Can't delete: this song is used in a setlist.")
+    return redirect('S')

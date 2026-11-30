@@ -29,13 +29,14 @@ urlpatterns = [
     #
     # Producer Model
     path('producers/', views.producers, name='P'),
-    path('producers/modify', views.update_producer, name='UP'),
-    path('producers/remove', views.delete_producer, name='DP'),
+    path('producers/modify/<int:producerid>', views.update_producer, name='UP'),
+    path('producers/remove/<int:producerid>', views.delete_producer, name='DP'),
+    path('reports/producer-activity/', views.producer_activity_report, name='PAR'),
     #
-    # # Song Model
-    # path('songs/', views.song, name='S'),
-    # path('songs/modify', views.update_song, name='US'),
-    # path('songs/remove', views.delete_song, name='DS'),
+    # Song Model
+    path('songs/', views.song, name='S'),
+    path('songs/modify/<int:songid>', views.update_song, name='US'),
+    path('songs/remove/<int:songid>', views.delete_song, name='DS'),
     #
     # # Setlist Model
     # path('setlist/', views.setlist, name='CS'),

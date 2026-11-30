@@ -104,6 +104,43 @@ INSERT INTO `vocaloid` VALUES (1,'MEIKO','Crypton Future Media, Inc.','Japanese,
                               (18,'Kaai Yuki','AHS Co., Ltd.','Japanese','2009-12-04','Female');
 /*!40000 ALTER TABLE `vocaloid` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `song`
+--
+
+DROP TABLE IF EXISTS `song`;
+CREATE TABLE `song` (
+  `songid` int NOT NULL AUTO_INCREMENT,
+  `vocaloid` int NOT NULL,
+  `producerid` int NOT NULL,
+  `title` varchar(100) NOT NULL,
+  `releasedate` date NOT NULL,
+  `album` varchar(100) DEFAULT NULL,
+  `length` time NOT NULL,
+  `url` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`songid`),
+  KEY `fk_song_vocaloid` (`vocaloid`),
+  KEY `fk_song_producer` (`producerid`),
+  CONSTRAINT `fk_song_vocaloid` FOREIGN KEY (`vocaloid`) REFERENCES `vocaloid` (`vocaloid`),
+  CONSTRAINT `fk_song_producer` FOREIGN KEY (`producerid`) REFERENCES `producer` (`producerid`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+LOCK TABLES `song` WRITE;
+/*!40000 ALTER TABLE `song` DISABLE KEYS */;
+INSERT INTO `song` VALUES (1,3,3,'Melt','2007-12-07','supercell','00:05:09',NULL),
+                          (2,3,3,'World is Mine','2008-05-31','supercell','00:04:11',NULL),
+                          (3,3,5,'Senbonzakura','2011-09-17','Senbonzakura','00:04:02',NULL),
+                          (4,3,1,'Rolling Girl','2010-05-08','Unhappy Refrain','00:03:22',NULL),
+                          (5,3,1,'Unknown Mother-Goose','2010-04-30','Unhappy Refrain','00:03:36',NULL),
+                          (6,3,6,'Tell Your World','2011-08-01','Tell Your World','00:04:09',NULL),
+                          (7,3,10,'The Disappearance of Hatsune Miku','2008-02-12',NULL,'00:09:13',NULL),
+                          (8,3,2,'Monitoring','2010-06-01',NULL,'00:03:28',NULL),
+                          (9,3,4,'Donut Hole','2013-07-01','Diorama','00:03:47',NULL),
+                          (10,3,7,'Aijou Deadline','2010-09-01',NULL,'00:03:15',NULL);
+/*!40000 ALTER TABLE `song` ENABLE KEYS */;
+UNLOCK TABLES;
+
 SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
