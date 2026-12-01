@@ -50,7 +50,7 @@ def update_concert(request, concertid):
     return render(request, 'app/concert_form.html', {'u_concert': u_concert})
 
 def delete_concert(request, concertid):
-    d_concert = get_object_or_404(VOCALOID, pk=concertid)
+    d_concert = get_object_or_404(Concert, pk=concertid)
     d_concert.delete()
     return redirect('C')
 
