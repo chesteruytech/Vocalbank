@@ -4,6 +4,12 @@ from enum import Enum
 # Create your models here.
 class Concert(models.Model):
     concertid = models.AutoField(primary_key=True)
+    name = models.CharField(max_length=100)
+    date = models.DateField()
+    description = models.TextField()
+    leg = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    venue = models.CharField(max_length=150)
     class Meta:
         db_table = "concert"
 

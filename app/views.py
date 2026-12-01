@@ -9,6 +9,51 @@ from .models import Concert, Producer, Setlist, Song, VOCALOID
 def maintenance(request):
     return HttpResponse("This is a CCINFOM project. Vocalbank DB Application Project under maintenance.")
 
+def concerts(request):
+    if request.method == "POST":
+        data = request.POST
+        name = data.get('name')
+        date = data.get('date')
+        description = data.get('description')
+        leg = data.get('leg')
+        city = data.get('city')
+        venue = data.get('venue')
+
+        Concert.objects.create(name=name, date=date, description=description, leg=leg, city=city, venue=venue)
+        return redirect('C')
+
+    queryset = Concert.objects.all()
+    search = request.GET.get('search', '').strip()
+    if search:
+        if search.isdigit():
+            queryset = queryset.filter(Q(producerid=int(search)) | Q(name__icontains=search))
+        else:
+            queryset = queryset.filter(name__icontains=search)
+
+    context = {'concerts': queryset,
+               'search': search}
+    return render(request, 'app/concerts.html', context)
+
+def update_concert(request, concertid):
+    u_concert = get_object_or_404(Concert, pk=concertid)
+    if request.method == "POST":
+        data = request.POST
+        u_concert.name = data.get('name')
+        u_concert.date = data.get('date')
+        u_concert.description = data.get('description')
+        u_concert.leg = data.get('leg')
+        u_concert.city = data.get('city')
+        u_concert.venue = data.get('venue')
+        u_concert.save()
+        return redirect('C')
+
+    return render(request, 'app/concert_form.html', {'u_concert': u_concert})
+
+def delete_concert(request, concertid):
+    d_concert = get_object_or_404(VOCALOID, pk=concertid)
+    d_concert.delete()
+    return redirect('C')
+
 def producers(request):
     if request.method == "POST":
         Producer.objects.create(
