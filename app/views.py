@@ -246,18 +246,23 @@ def delete_vocaloid(request, vocaloid):
     return redirect('V')
 
 def vocaloid_usage_report(request):
-    rows = None
-    year = request.GET.get('year')
-    if year:
-        with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT v.vocaloid, v.name, COUNT(s.songid) AS songs_released
-                FROM vocaloid v
-                JOIN song s ON v.vocaloid = s.vocaloid
-                WHERE YEAR(s.releasedate) = %s
-                GROUP BY v.vocaloid, v.name
-                ORDER BY v.vocaloid
-            """, [year])
-            rows = cursor.fetchall()
-    return render(request, 'app/vocaloid_report.html',
-                  {'rows': rows, 'year': year})
+    try:
+        year = int(request.GET.get("year"))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Provide valid year integers."}, status=400)
+
+    if not 2000 <= year <= 2030:
+        return JsonResponse({"error": "Year must be 2000–2030."}, status=400)
+
+    sql = """SELECT v.vocaloid, v.name, COUNT(s.songid) AS songs_released
+             FROM vocaloid v
+             LEFT JOIN song s ON v.vocaloid = s.vocaloid AND s.releasedate >= %s AND s.releasedate < %s
+             GROUP BY v.vocaloid, v.name
+             ORDER BY v.vocaloid"""
+
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [f"{year}-01-01", f"{year + 1}-01-01"])
+        columns = [column[0] for column in cursor.description]
+        results = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    return JsonResponse({"year": year, "results": results})
