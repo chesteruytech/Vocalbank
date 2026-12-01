@@ -3,6 +3,7 @@ from enum import Enum
 
 # Create your models here.
 class Concert(models.Model):
+    concertid = models.AutoField(primary_key=True)
     class Meta:
         db_table = "concert"
 
@@ -18,6 +19,10 @@ class Producer(models.Model):
         managed = False
 
 class Setlist(models.Model):
+    concertid = models.ForeignKey('Concert', on_delete=models.DO_NOTHING, db_column='concertid')
+    songid = models.ForeignKey('Song', on_delete=models.DO_NOTHING, db_column='songid')
+    set = models.CharField(max_length=1)
+    track = models.IntegerField()
     class Meta:
         db_table = "setlist"
 

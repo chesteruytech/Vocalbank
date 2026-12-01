@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from django.db import connection, IntegrityError
 from django.db.models import Q
 from django.contrib import messages
-from .models import VOCALOID, Producer, Song
+from .models import Concert, Producer, Setlist, Song, VOCALOID
 
 # Create your views here.
 def maintenance(request):
@@ -78,6 +78,60 @@ def producer_activity_report(request):
     return render(request, 'app/producer_report.html',
                   {'rows': rows, 'year': year, 'month': month})
 
+def setlist(request):
+    if request.method == "POST":
+        data = request.POST
+        concertid = data.get('concertid')
+        songid = data.get('songid')
+        set = data.get('set')
+        track = data.get('track')
+
+        Setlist.objects.create(concertid=concertid, songid=songid, set=set, track=track)
+        return redirect('CS')
+
+    queryset = Setlist.objects.select_related('concertid', 'songid').order_by('track')
+    search = request.GET.get('search', '').strip()
+    concert = request.GET.get('concert', '')
+    if search:
+        if search.isdigit():
+            queryset = queryset.filter(Q(songid=int(search)) | Q(title__icontains=search))
+        else:
+            queryset = queryset.filter(title__icontains=search)
+    if concert:
+        queryset = queryset.filter(concertid=concert)
+
+    context = {'setlist': queryset,
+               'search': search,
+               'concert': concert,
+               'concerts': Concert.objects.all().order_by('name'),
+               'songs': Song.objects.all().order_by('title')}
+    return render(request, 'app/setlist.html', context)
+
+def update_setlist(request, concertid, songid):
+    exist = Setlist.objects.filter(concertid=concertid, songid=songid)
+    u_setlist = get_object_or_404(exist)
+
+    if request.method == "POST":
+        data = request.POST
+        exist.update(
+            concertid = data.get('concertid'),
+            songid = data.get('songid'),
+            set = data.get('set'),
+            track = data.get('track')
+        )
+        return redirect('CS')
+
+    context = {'setlist': exist,
+               'concerts': Concert.objects.all().order_by('name'),
+               'songs': Song.objects.all().order_by('title')}
+    return render(request, 'app/setlist_form.html', context)
+
+def delete_setlist(request, concertid, songid):
+    exist = Setlist.objects.filter(concertid=concertid, songid=songid)
+    d_setlist = get_object_or_404(exist)
+    d_setlist.delete()
+    return redirect('CS')
+
 def songs(request):
     # ADD
     if request.method == "POST":
@@ -110,7 +164,6 @@ def songs(request):
         'producers': Producer.objects.all().order_by('name'),
         'vocaloids': VOCALOID.objects.all().order_by('name'),
     })
-
 
 def update_song(request, songid):
     song = get_object_or_404(Song, pk=songid)
@@ -162,7 +215,9 @@ def vocaloid(request):
     if company:
         queryset = queryset.filter(company=company)
 
-    context = {'vocaloid': queryset, 'search': search, 'company': company}
+    context = {'vocaloid': queryset,
+               'search': search,
+               'company': company}
     return render(request, 'app/vocaloid.html', context)
 
 def update_vocaloid(request, vocaloid):
@@ -179,7 +234,7 @@ def update_vocaloid(request, vocaloid):
 
     return render(request, 'app/vocaloid_form.html', {'vocaloid': u_vocaloid})
 
-def delete_vocaloid(request):
+def delete_vocaloid(request, vocaloid):
     d_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
     d_vocaloid.delete()
     return redirect('V')

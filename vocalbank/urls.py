@@ -39,9 +39,9 @@ urlpatterns = [
     path('songs/remove/<int:songid>', views.delete_song, name='DS'),
 
     # # Setlist Model
-    # path('setlist/', views.setlist, name='CS'),
-    # path('setlist/modify/<int:track>', views.update_setlist, name='UCS'),
-    # path('setlist/remove/<int:track>', views.delete_setlist, name='DCS'),
+    path('setlist/', views.setlist, name='CS'),
+    path('setlist/modify/<int:concertid>/<int:songid>', views.update_setlist, name='UCS'),
+    path('setlist/remove/<int:concertid>/<int:songid>', views.delete_setlist, name='DCS'),
 
     # VOCALOID Model
     path('vocaloid/', views.vocaloid, name='V'),
