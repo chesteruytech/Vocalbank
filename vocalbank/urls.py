@@ -23,9 +23,9 @@ urlpatterns = [
     path('dlsu_ccinfom/', admin.site.urls),
 
     # # Concert Model
-    # path('concerts/', views.concert, name='C'),
-    # path('concerts/modify/<int:concertid>', views.update_concert, name='UC'),
-    # path('concerts/remove/<int:concertid>', views.delete_concert, name='DC'),
+    path('concerts/', views.concert, name='C'),
+    path('concerts/modify/<int:concertid>', views.update_concert, name='UC'),
+    path('concerts/remove/<int:concertid>', views.delete_concert, name='DC'),
 
     # Producer Model
     path('producers/', views.producers, name='P'),
@@ -46,5 +46,6 @@ urlpatterns = [
     # VOCALOID Model
     path('vocaloid/', views.vocaloid, name='V'),
     path('vocaloid/modify/<int:vocaloid>', views.update_vocaloid, name='UV'),
-    path('vocaloid/remove/<int:vocaloid>', views.delete_vocaloid, name='DV')
+    path('vocaloid/remove/<int:vocaloid>', views.delete_vocaloid, name='DV'),
+    path('reports/vocaloid-usage/', views.vocaloid_usage_report, name='VUR')
 ]
