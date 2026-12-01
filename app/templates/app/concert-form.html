@@ -1,0 +1,56 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // MODIFY CONCERT #{{ concert.concertid }}{% endblock %}
+{% block header_title %}MODIFY CONCERT #{{ concert.concertid }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .panel-box { max-width: 760px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; EDITING RECORD ID #{{ concert.concertid }}:</p>
+
+  <form method="POST">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="name">CONCERT NAME *</label>
+        <input type="text" id="name" name="name" value="{{ concert.name }}" class="term-input" maxlength="100" required>
+      </div>
+
+      <div class="field-group">
+        <label for="date">DATE *</label>
+        <input type="date" id="date" name="date" value="{{ concert.date|date:'Y-m-d' }}" class="term-input" required>
+      </div>
+
+      <div class="field-group">
+        <label for="leg">TOUR LEG</label>
+        <input type="text" id="leg" name="leg" value="{{ concert.leg|default:'' }}" class="term-input" maxlength="100">
+      </div>
+
+      <div class="field-group">
+        <label for="city">CITY *</label>
+        <input type="text" id="city" name="city" value="{{ concert.city }}" class="term-input" maxlength="100" required>
+      </div>
+
+      <div class="field-group">
+        <label for="venue">VENUE *</label>
+        <input type="text" id="venue" name="venue" value="{{ concert.venue }}" class="term-input" maxlength="150" required>
+      </div>
+
+      <div class="field-group field-group--full">
+        <label for="description">DESCRIPTION</label>
+        <textarea id="description" name="description" rows="3" class="term-textarea">{{ concert.description|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="glow-btn">[ SAVE CHANGES ]</button>
+      <a href="{% url 'C' %}" class="glow-btn glow-btn--danger">[ CANCEL ]</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

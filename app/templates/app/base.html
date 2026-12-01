@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}VOCALBANK // TERMINAL{% endblock %}</title>
+    <style>
+      /* ===== SHARED CRT TOKENS (from login terminal) ===== */
+      :root {
+        --crt-bg: #0b0c0a;
+        --crt-screen: #000;
+        --crt-glow: #55FFFF;
+        --crt-dim: rgba(85, 255, 255, 0.35);
+        --crt-faint: rgba(85, 255, 255, 0.2);
+        --crt-danger: #ff6b8b;
+        --crt-font: 'Courier New', Courier, monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background: var(--crt-bg);
+        color: var(--crt-glow);
+        font-family: var(--crt-font);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1.5rem;
+      }
+
+      /* CRT Scanlines & Vignette Overlay */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0) 0px,
+            rgba(255, 255, 255, 0) 2px,
+            rgba(0, 0, 0, 0.28) 3px,
+            rgba(0, 0, 0, 0.28) 4px
+          ),
+          radial-gradient(circle, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.65) 100%);
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      /* Terminal frame powers on like the login CRT screen */
+      @keyframes screen-on {
+        0%   { opacity: 0; transform: scaleY(0.01); filter: brightness(6); }
+        35%  { opacity: 1; transform: scaleY(0.02); filter: brightness(3.5); }
+        60%  { opacity: 1; transform: scaleY(1.02); filter: brightness(1.6); }
+        100% { opacity: 1; transform: scaleY(1); filter: brightness(1); }
+      }
+
+      .terminal-frame {
+        width: min(96vw, 1120px);
+        background: var(--crt-screen);
+        border: 1px solid var(--crt-dim);
+        padding: 1.75rem;
+        box-shadow: 0 0 24px rgba(85, 255, 255, 0.08);
+        position: relative;
+        z-index: 1;
+        animation: screen-on 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+      }
+
+      /* Blinking insert bar (login caret) */
+      @keyframes blink {
+        50% { opacity: 0; }
+      }
+
+      .insert-bar {
+        display: inline-block;
+        width: 8px;
+        height: 1em;
+        margin-left: 6px;
+        background: var(--crt-glow);
+        box-shadow: 0 0 6px var(--crt-glow);
+        vertical-align: -0.12em;
+        animation: blink 700ms steps(1) infinite;
+      }
+
+      /* Top Status & Navigation Header */
+      .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid rgba(85, 255, 255, 0.25);
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.55);
+      }
+
+      .sys-title {
+        font-size: 1.05rem;
+        font-weight: bold;
+        letter-spacing: 0.18em;
+        margin: 0;
+      }
+
+      .operator-info {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        font-size: 0.85rem;
+        letter-spacing: 0.1em;
+      }
+
+      @keyframes pulse {
+        50% { opacity: 0.35; }
+      }
+
+      .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: var(--crt-glow);
+        box-shadow: 0 0 8px var(--crt-glow);
+        margin-right: 6px;
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+
+      .nav-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        padding-bottom: 1.25rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid var(--crt-dim);
+      }
+
+      /* Glow Button & Nav Link Style */
+      .glow-btn {
+        display: inline-block;
+        text-decoration: none;
+        background: transparent;
+        border: 1px solid rgba(85, 255, 255, 0.4);
+        color: var(--crt-glow);
+        font-family: inherit;
+        font-size: 0.78rem;
+        letter-spacing: 0.16em;
+        padding: 0.45rem 0.85rem;
+        text-transform: uppercase;
+        cursor: pointer;
+        text-shadow: 0 0 6px rgba(85, 255, 255, 0.5);
+        transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, text-shadow 200ms ease, transform 150ms ease;
+      }
+
+      .glow-btn:hover,
+      .glow-btn:focus-visible,
+      .glow-btn.is-active {
+        outline: none;
+        border-color: var(--crt-glow);
+        background: rgba(85, 255, 255, 0.14);
+        box-shadow: 0 0 16px rgba(85, 255, 255, 0.55), inset 0 0 8px rgba(85, 255, 255, 0.2);
+        text-shadow: 0 0 10px rgba(85, 255, 255, 0.95);
+      }
+
+      .glow-btn:focus-visible {
+        outline: 2px solid var(--crt-glow);
+        outline-offset: 3px;
+      }
+
+      .glow-btn:active {
+        transform: scale(0.98);
+      }
+
+      .glow-btn--danger {
+        border-color: rgba(255, 85, 119, 0.45);
+        color: var(--crt-danger);
+        text-shadow: 0 0 6px rgba(255, 85, 119, 0.45);
+      }
+
+      .glow-btn--danger:hover,
+      .glow-btn--danger:focus-visible {
+        border-color: var(--crt-danger);
+        background: rgba(255, 85, 119, 0.15);
+        box-shadow: 0 0 16px rgba(255, 85, 119, 0.55);
+        text-shadow: 0 0 10px rgba(255, 85, 119, 0.95);
+      }
+
+      /* Shared Panels & Form Grid */
+      .panel-box {
+        border: 1px solid var(--crt-dim);
+        background: rgba(85, 255, 255, 0.02);
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.95rem;
+        margin-bottom: 1.1rem;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .field-group label {
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        color: rgba(85, 255, 255, 0.85);
+        text-transform: uppercase;
+      }
+
+      .field-group--full {
+        grid-column: 1 / -1;
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+      }
+
+      /* Form Inputs & Terminal Controls */
+      .term-input, .term-textarea, .term-select {
+        width: 100%;
+        background: rgba(85, 255, 255, 0.03);
+        border: 1px solid var(--crt-dim);
+        color: var(--crt-glow);
+        caret-color: var(--crt-glow);
+        font-family: inherit;
+        font-size: 0.85rem;
+        padding: 0.5rem 0.65rem;
+        outline: none;
+        transition: border-color 200ms ease, box-shadow 200ms ease;
+      }
+
+      .term-input:focus, .term-textarea:focus, .term-select:focus {
+        border-color: var(--crt-glow);
+        box-shadow: 0 0 12px rgba(85, 255, 255, 0.4);
+      }
+
+      .term-select option {
+        background: var(--crt-screen);
+        color: var(--crt-glow);
+      }
+
+      .term-input::placeholder, .term-textarea::placeholder {
+        color: rgba(85, 255, 255, 0.35);
+      }
+
+      .term-input::-webkit-calendar-picker-indicator {
+        filter: invert(82%) sepia(61%) saturate(1589%) hue-rotate(131deg) brightness(104%) contrast(103%);
+        cursor: pointer;
+      }
+
+      /* Messages / Alerts (matches login > STATUS lines) */
+      .msg-box {
+        border: 1px solid var(--crt-glow);
+        background: rgba(85, 255, 255, 0.08);
+        padding: 0.7rem 1rem;
+        margin-bottom: 1.25rem;
+        font-size: 0.82rem;
+        letter-spacing: 0.1em;
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.55);
+      }
+
+      .msg-box.error {
+        border-color: var(--crt-danger);
+        color: var(--crt-danger);
+        background: rgba(255, 85, 119, 0.1);
+        text-shadow: 0 0 8px rgba(255, 85, 119, 0.55);
+      }
+
+      .section-label {
+        font-size: 0.8rem;
+        letter-spacing: 0.18em;
+        color: rgba(85, 255, 255, 0.8);
+        margin: 0 0 0.85rem 0;
+        text-transform: uppercase;
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.45);
+      }
+
+      /* Blinking block caret after every section label */
+      .section-label::after {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 0.95em;
+        margin-left: 6px;
+        background: rgba(85, 255, 255, 0.85);
+        box-shadow: 0 0 6px rgba(85, 255, 255, 0.85);
+        vertical-align: -0.1em;
+        animation: blink 700ms steps(1) infinite;
+      }
+
+      /* Data Table */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--crt-dim);
+      }
+
+      table.term-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+        text-align: left;
+      }
+
+      table.term-table th,
+      table.term-table td {
+        padding: 0.65rem 0.8rem;
+        border-bottom: 1px solid var(--crt-faint);
+        vertical-align: top;
+      }
+
+      table.term-table th {
+        background: rgba(85, 255, 255, 0.08);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        text-shadow: 0 0 6px rgba(85, 255, 255, 0.4);
+      }
+
+      table.term-table tr:hover td {
+        background: rgba(85, 255, 255, 0.05);
+      }
+
+      table.term-table tbody td:first-child {
+        color: rgba(85, 255, 255, 0.85);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: .01ms !important;
+          transition-duration: .01ms !important;
+        }
+      }
+    </style>
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <main class="terminal-frame">
+      <header class="top-bar">
+        <h1 class="sys-title">&gt; VOCALBANK_DB // {% block header_title %}SYSTEM_TERMINAL{% endblock %}<span class="insert-bar" aria-hidden="true"></span></h1>
+        <div class="operator-info">
+          <span><span class="status-dot"></span>OP: {{ request.session.username|default:"GUEST"|upper }} [{{ request.session.userid|default:"----" }}]</span>
+          <a href="{% url 'logout' %}" class="glow-btn glow-btn--danger">[ LOGOUT ]</a>
+        </div>
+      </header>
+
+      <nav class="nav-bar" aria-label="Database Modules">
+        <a href="{% url 'dashboard' %}" class="glow-btn {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">[ DASHBOARD ]</a>
+        <a href="{% url 'P' %}" class="glow-btn {% if request.resolver_match.url_name in 'P,UP' %}is-active{% endif %}">[ PRODUCERS ]</a>
+        <a href="{% url 'V' %}" class="glow-btn {% if request.resolver_match.url_name in 'V,UV' %}is-active{% endif %}">[ VOCALOIDS ]</a>
+        <a href="{% url 'S' %}" class="glow-btn {% if request.resolver_match.url_name in 'S,US' %}is-active{% endif %}">[ SONGS ]</a>
+        <a href="{% url 'C' %}" class="glow-btn {% if request.resolver_match.url_name in 'C,UC' %}is-active{% endif %}">[ CONCERTS ]</a>
+        <a href="{% url 'CS' %}" class="glow-btn {% if request.resolver_match.url_name in 'CS,UCS' %}is-active{% endif %}">[ SETLISTS ]</a>
+      </nav>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="msg-box {% if message.tags == 'error' %}error{% endif %}">
+            &gt; {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <script>
+      /* ===== Terminal sound engine (matches login key clicks) ===== */
+      let audioCtx;
+      let noiseBuffer;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const bufferSize = audioCtx.sampleRate;
+          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function playKey(char) {
+        initAudio();
+        const now = audioCtx.currentTime;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = char === " " ? 900 : 1800 + Math.random() * 600;
+        filter.Q.value = 1.5;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+        noise.connect(filter).connect(gain).connect(audioCtx.destination);
+        noise.start(now, Math.random() * 0.5, 0.03);
+
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(char === " " ? 160 : 320 + Math.random() * 80, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.02);
+
+        oscGain.gain.setValueAtTime(0.045, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+
+        osc.connect(oscGain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.025);
+      }
+
+      /* Hover / click blips on terminal controls */
+      document.querySelectorAll(".glow-btn, .module-card").forEach((el) => {
+        el.addEventListener("mouseenter", () => playKey(" "));
+        el.addEventListener("click", () => playKey(" "));
+      });
+
+      /* Typing key clicks on every terminal input, like the login form */
+      document.querySelectorAll(".term-input, .term-textarea").forEach((input) => {
+        input.addEventListener("keydown", (e) => {
+          if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") {
+            playKey(e.key);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

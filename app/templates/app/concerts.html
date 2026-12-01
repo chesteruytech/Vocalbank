@@ -1,0 +1,157 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // CONCERTS{% endblock %}
+{% block header_title %}TABLE: CONCERT{% endblock %}
+
+{% block extra_css %}
+<style>
+  .panel-box {
+    border: 1px solid rgba(85, 255, 255, 0.3);
+    background: rgba(85, 255, 255, 0.02);
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .field-group label {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: rgba(85, 255, 255, 0.8);
+    text-transform: uppercase;
+  }
+
+  .field-group--full {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .search-bar .term-input {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .action-cell {
+    display: flex;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .action-cell form {
+    margin: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; ADD NEW CONCERT RECORD:</p>
+  <form method="POST" action="{% url 'C' %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="name">CONCERT NAME *</label>
+        <input type="text" id="name" name="name" class="term-input" maxlength="100" required placeholder="e.g. Miku Expo 2026">
+      </div>
+
+      <div class="field-group">
+        <label for="date">DATE *</label>
+        <input type="date" id="date" name="date" class="term-input" required>
+      </div>
+
+      <div class="field-group">
+        <label for="leg">TOUR LEG</label>
+        <input type="text" id="leg" name="leg" class="term-input" maxlength="100" placeholder="e.g. Asia Leg">
+      </div>
+
+      <div class="field-group">
+        <label for="city">CITY *</label>
+        <input type="text" id="city" name="city" class="term-input" maxlength="100" required placeholder="e.g. Manila">
+      </div>
+
+      <div class="field-group">
+        <label for="venue">VENUE *</label>
+        <input type="text" id="venue" name="venue" class="term-input" maxlength="150" required placeholder="e.g. SM Mall of Asia Arena">
+      </div>
+
+      <div class="field-group field-group--full">
+        <label for="description">DESCRIPTION</label>
+        <textarea id="description" name="description" rows="2" class="term-textarea" placeholder="Optional concert details..."></textarea>
+      </div>
+    </div>
+    <button type="submit" class="glow-btn">[ + INSERT RECORD ]</button>
+  </form>
+</section>
+
+<section>
+  <p class="section-label">&gt; CONCERT RECORDS ({{ concerts|length }} FOUND):</p>
+
+  <form method="GET" action="{% url 'C' %}" class="search-bar">
+    <input type="text" name="search" value="{{ search }}" class="term-input" placeholder="Search by Concert ID or Name...">
+    <button type="submit" class="glow-btn">[ SEARCH ]</button>
+    {% if search %}
+      <a href="{% url 'C' %}" class="glow-btn">[ CLEAR ]</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="term-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>NAME</th>
+          <th>DATE</th>
+          <th>LEG</th>
+          <th>CITY / VENUE</th>
+          <th>DESCRIPTION</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in concerts %}
+        <tr>
+          <td>#{{ c.concertid }}</td>
+          <td><strong>{{ c.name }}</strong></td>
+          <td style="white-space: nowrap;">{{ c.date|date:"Y-m-d" }}</td>
+          <td>{{ c.leg|default:"—" }}</td>
+          <td>{{ c.city }}<br><span style="opacity: 0.75; font-size: 0.76rem;">{{ c.venue }}</span></td>
+          <td style="max-width: 260px; font-size: 0.76rem; opacity: 0.85;">{{ c.description|default:"—" }}</td>
+          <td>
+            <div class="action-cell">
+              <a href="{% url 'UC' c.concertid %}" class="glow-btn">[ MODIFY ]</a>
+              <form method="POST" action="{% url 'DC' c.concertid %}" onsubmit="return confirm('DELETE CONCERT #{{ c.concertid }} ({{ c.name }})?');">
+                {% csrf_token %}
+                <button type="submit" class="glow-btn glow-btn--danger">[ REMOVE ]</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 1.5rem; opacity: 0.75;">
+            &gt; NO CONCERT RECORDS FOUND IN DATABASE.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

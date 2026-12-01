@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wake the terminal</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: #0b0c0a;
+        font-family: 'Courier New', Courier, monospace;
+        overflow: hidden;
+      }
+
+      /* Stack all three stages in the exact center */
+      #power,
+      #boot-log,
+      #crt-screen {
+        grid-area: 1 / 1;
+      }
+
+      /* ===== STAGE 1: POWER BUTTON ===== */
+      #power {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem;
+        border: 0;
+        background: transparent;
+        color: rgb(68, 72, 62);
+        cursor: pointer;
+        transition: color 300ms, text-shadow 300ms, opacity 450ms ease, transform 450ms ease;
+      }
+
+      #power:hover,
+      #power:focus-visible,
+      #power.is-awake {
+        color: #55FFFF;
+        text-shadow: 0 0 8px rgba(85, 255, 255, .8), 0 0 20px rgba(85, 255, 255, .5);
+      }
+
+      #power:focus-visible {
+        outline: 2px solid #55FFFF;
+        outline-offset: 6px;
+      }
+
+      #power.is-exiting {
+        opacity: 0;
+        transform: scale(0.95);
+        pointer-events: none;
+      }
+
+      #power pre {
+        margin: 0;
+        font-size: clamp(.55rem, 2.5vw, .875rem);
+        line-height: 1.2;
+      }
+
+      #power span {
+        font-size: .75rem;
+        letter-spacing: .2em;
+        padding-left: .2em;
+        text-transform: uppercase;
+        text-align: center;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+
+      /* ===== STAGE 2: TYPING WITH INSERT BAR ===== */
+      #boot-log {
+        width: min(90vw, 560px);
+        color: #55FFFF;
+        font-size: clamp(.8rem, 2vw, 1rem);
+        line-height: 1.6;
+        text-shadow: 0 0 8px rgba(85, 255, 255, .55);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 250ms ease;
+      }
+
+      #boot-log.is-visible {
+        opacity: 1;
+      }
+
+      #boot-log.is-exiting {
+        opacity: 0;
+      }
+
+      .log-line {
+        margin: 0;
+        min-height: 1.6em;
+        white-space: pre-wrap;
+      }
+
+      /* Blinking vertical insert bar */
+      .insert-bar {
+        display: inline-block;
+        width: 2px;
+        height: 1.1em;
+        margin-left: 2px;
+        background: #55FFFF;
+        box-shadow: 0 0 6px #55FFFF;
+        vertical-align: -0.15em;
+        animation: blink 700ms steps(1) infinite;
+      }
+
+      .insert-bar.is-typing {
+        animation: none;
+        opacity: 1;
+      }
+
+      /* ===== STAGE 3: CRT TV BOOT-UP & TITLE SCREEN ===== */
+      #crt-screen {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      #crt-screen.is-booting {
+        pointer-events: auto;
+        animation: crt-turn-on 750ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+      }
+
+      /* Subtle CRT scanlines + vignette */
+      #crt-screen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0) 0px,
+            rgba(255, 255, 255, 0) 2px,
+            rgba(0, 0, 0, 0.28) 3px,
+            rgba(0, 0, 0, 0.28) 4px
+          ),
+          radial-gradient(circle, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.65) 100%);
+        pointer-events: none;
+      }
+
+      .title-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem;
+        z-index: 1;
+      }
+
+      /* Responsive scaling for the ANSI title art */
+      #title-art {
+        font-family: 'Courier New', Courier, monospace;
+        font-size: clamp(6px, 1.5vw, 13px);
+        line-height: 1.17;
+        white-space: pre;
+        background-color: #000;
+        color: #fff;
+        padding: 8px;
+        margin: 0;
+        filter: drop-shadow(0 0 12px rgba(85, 255, 255, 0.25));
+      }
+
+      .press-key {
+        color: #55ffff;
+        font-size: clamp(.7rem, 1.5vw, .85rem);
+        letter-spacing: .25em;
+        padding-left: .25em;
+        text-transform: uppercase;
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.7);
+        animation: pulse 1.6s ease-in-out infinite;
+        cursor: pointer;
+        margin: 0;
+      }
+
+      /* ===== STAGE 4: TERMINAL LOGIN FORM ===== */
+      .login-panel {
+        display: none;
+        flex-direction: column;
+        gap: 0.9rem;
+        width: min(88vw, 360px);
+        color: #55ffff;
+        font-size: clamp(.75rem, 1.6vw, .9rem);
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.65);
+      }
+
+      .login-panel.is-visible {
+        display: flex;
+      }
+
+      .term-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .term-prompt {
+        white-space: nowrap;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+
+      .term-row input {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid rgba(85, 255, 255, 0.35);
+        color: #55ffff;
+        caret-color: #55ffff;
+        font-family: inherit;
+        font-size: inherit;
+        padding: 4px 2px;
+        outline: none;
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.65);
+        transition: border-color 200ms ease, box-shadow 200ms ease;
+      }
+
+      .term-row input:focus {
+        border-bottom-color: #55ffff;
+        box-shadow: 0 4px 10px -4px rgba(85, 255, 255, 0.5);
+      }
+
+      .term-submit {
+        align-self: center;
+        margin-top: 0.4rem;
+        background: transparent;
+        border: 1px solid rgba(85, 255, 255, 0.45);
+        color: #55ffff;
+        font-family: inherit;
+        font-size: clamp(.7rem, 1.5vw, .85rem);
+        letter-spacing: .2em;
+        padding: 0.5rem 1.2rem;
+        text-transform: uppercase;
+        cursor: pointer;
+        text-shadow: 0 0 8px rgba(85, 255, 255, 0.6);
+        transition: background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+      }
+
+      .term-submit:hover,
+      .term-submit:focus-visible {
+        outline: none;
+        border-color: #55ffff;
+        background: rgba(85, 255, 255, 0.12);
+        box-shadow: 0 0 14px rgba(85, 255, 255, 0.45);
+      }
+
+      .term-status {
+        margin: 0;
+        min-height: 1.2em;
+        text-align: center;
+        font-size: clamp(.7rem, 1.4vw, .8rem);
+        letter-spacing: .1em;
+        text-transform: uppercase;
+      }
+
+      /* ===== KEYFRAMES ===== */
+      @keyframes pulse {
+        50% { opacity: .45; }
+      }
+
+      @keyframes blink {
+        50% { opacity: 0; }
+      }
+
+      @keyframes crt-turn-on {
+        0% {
+          opacity: 1;
+          transform: scale(0.01, 0.004);
+          filter: brightness(10);
+        }
+        28% {
+          opacity: 1;
+          transform: scale(1, 0.004);
+          filter: brightness(7);
+        }
+        55% {
+          opacity: 1;
+          transform: scale(1, 1.04);
+          filter: brightness(2.4);
+        }
+        78% {
+          opacity: 1;
+          transform: scale(1, 0.99);
+          filter: brightness(1.25);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1, 1);
+          filter: brightness(1);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: .01ms !important;
+          transition-duration: .01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Stage 1: Power Button -->
+    <button id="power" type="button" aria-pressed="false" aria-label="Wake the terminal">
+      <pre aria-hidden="true">╔════════════════════╗
+║                    ║
+║         ██         ║
+║     ██  ██  ██     ║
+║   ██    ██    ██   ║
+║   ██    ██    ██   ║
+║   ██          ██   ║
+║     ██      ██     ║
+║       ██████       ║
+║                    ║
+║       POWER        ║
+║                    ║
+╚════════════════════╝</pre>
+      <span>Wake the terminal</span>
+    </button>
+
+    <!-- Stage 2: Typing Log -->
+    <div id="boot-log" aria-live="polite" aria-hidden="true"></div>
+
+    <!-- Stage 3: CRT Title Screen + Login -->
+    <main id="crt-screen" aria-hidden="true">
+      <div class="title-wrapper">
+        <pre id="title-art"><span style="color:#0000AA">█</span><span style="color:#00AAAA;background-color:#0000AA">▄ </span><span style="color:#AAAAAA">     </span><span style="color:#0000AA">█</span><span style="color:#00AAAA;background-color:#0000AA">▄</span><span style="color:#0000AA">█</span><span style="color:#AAAAAA">    </span><span style="color:#0000AA">▄▀▀▄</span><span style="color:#AAAAAA">       </span><span style="color:#0000AA">▄▀▀▀▄</span><span style="color:#AAAAAA">  </span><span style="color:#0000AA">▄</span><span style="color:#00AAAA;background-color:#0000AA">▄ </span><span style="color:#0000AA">▀▀▀▀▀▀</span><span style="color:#00AAAA;background-color:#0000AA">▄</span><span style="color:#0000AA">▄</span><span style="color:#AAAAAA"> </span><span style="color:#0000AA">█</span><span style="color:#0000AA;background-color:#00AAAA">▀</span><span style="color:#0000AA">█</span><span style="color:#AAAAAA">         </span><span style="color:#0000AA">▄▀▀▄</span><span style="color:#AAAAAA">     </span><span style="color:#0000AA;background-color:#00AAAA">█▀</span><span style="color:#0000AA">█▐</span><span style="color:#AAAAAA"> </span><span style="color:#0000AA">█</span><span style="color:#00AAAA;background-color:#0000AA">▄</span><span style="color:#0000AA">█▀▀▄</span><span style="color:#AAAAAA">     </span>
+<span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">  </span><span style="color:#0000AA">▄</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">    </span><span style="color:#5555FF">▀▄</span><span style="color:#AAAAAA">    </span><span style="color:#5555FF;background-color:#0000AA">░░</span><span style="color:#AAAAAA">    </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">       </span><span style="color:#0000AA">▄</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">    </span><span style="color:#5555FF">▀▄</span><span style="color:#AAAAAA">   </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#0000AA">▐</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#5555FF;background-color:#0000AA">░</span><span style="color:#AAAAAA">   </span><span style="color:#5555FF">▀▄</span><span style="color:#AAAAAA">   </span>
+<span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA"> </span><span style="color:#0000AA">▐</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF;background-color:#00AAAA">▓</span><span style="color:#AAAAAA">  </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">      </span><span style="color:#0000AA">▐</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF;background-color:#00AAAA">▓</span><span style="color:#AAAAAA">  </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#5555FF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#5555FF;background-color:#0000AA">▒</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF">▀▄</span><span style="color:#AAAAAA"> </span>
+<span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">       </span><span style="color:#5555FF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">       </span><span style="color:#5555FF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#5555FF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#5555FF;background-color:#0000AA">▓</span><span style="color:#AAAAAA">      </span><span style="color:#5555FF">▀▄</span>
+<span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF;background-color:#00AAAA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF;background-color:#00AAAA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#AAAAAA">       </span><span style="color:#5555FF;background-color:#00AAAA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF">▀▀▀</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#00AAAA">▐▀▀▀▀</span><span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF">▀▀▀</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">     </span><span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#AAAAAA">       </span><span style="color:#5555FF;background-color:#00AAAA">░</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF">▀▀▀▐</span><span style="color:#AAAAAA"> </span><span style="color:#5555FF">▀</span><span style="color:#55FFFF">▀</span><span style="color:#5555FF">▀</span><span style="color:#AAAAAA">       </span><span style="color:#5555FF;background-color:#00AAAA">▒</span>
+<span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">    </span><span style="color:#FFFF55;background-color:#00AAAA"> </span><span style="color:#AAAAAA"> </span><span style="color:#FFFF55;background-color:#00AAAA"> </span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">      </span><span style="color:#FFFF55;background-color:#00AAAA"> </span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#00AAAA">▐</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">      </span><span style="color:#FFFF55;background-color:#00AAAA"> </span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">░</span><span style="color:#000000;background-color:#00AAAA">▌</span><span style="color:#AAAAAA">     </span><span style="color:#000000;background-color:#00AAAA">▀▄</span>
+<span style="color:#AAAAAA">▐</span><span style="color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">    </span><span style="color:#00AAAA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA">  ▐</span><span style="color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA">  </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#000000;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#000000;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#000000;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">     ▐</span><span style="color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#AAAAAA">  </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#000000;background-color:#0000AA">▒</span><span style="color:#55FFFF;background-color:#00AAAA">▒</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">    </span><span style="color:#000000;background-color:#00AAAA">▀▄</span><span style="color:#AAAAAA"> </span>
+<span style="color:#AAAAAA"> </span><span style="color:#55FFFF">▀</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF">▄▀</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF">▀</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF">▄▀</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF;background-color:#00AAAA">▓▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#000000;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#000000;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">      </span><span style="color:#55FFFF">▀</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF">▄▀</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#0000AA">▓</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#000000;background-color:#0000AA">░</span><span style="color:#55FFFF;background-color:#00AAAA">▓</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">  </span><span style="color:#55FFFF">▄▀</span><span style="color:#AAAAAA">   </span>
+<span style="color:#AAAAAA">  </span><span style="color:#55FFFF">▀▐▄▄▀</span><span style="color:#AAAAAA">       </span><span style="color:#55FFFF">▀▐▄▄▀</span><span style="color:#AAAAAA">       </span><span style="color:#55FFFF">▀▐▄▄▀</span><span style="color:#AAAAAA">  </span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF;background-color:#0000AA">▄</span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA">    </span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF;background-color:#0000AA">▄</span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF;background-color:#0000AA">▄</span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF">▐▄▄▄▄</span><span style="color:#AAAAAA">   </span><span style="color:#55FFFF">▀▐▄▄▀</span><span style="color:#AAAAAA">     </span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF;background-color:#0000AA">▄</span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF">▐</span><span style="color:#AAAAAA"> </span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF;background-color:#0000AA">▄</span><span style="color:#55FFFF;background-color:#00AAAA">█</span><span style="color:#55FFFF">▐▄▀</span><span style="color:#AAAAAA">     </span></pre>
+
+        <p id="press-key" class="press-key">Press any key to continue</p>
+
+       <form id="login-form" class="login-panel" autocomplete="off">
+          {% csrf_token %}
+          <label class="term-row">
+            <span class="term-prompt">&gt; USER_ID:</span>
+            <input type="text" id="username" spellcheck="false" required />
+          </label>
+
+          <label class="term-row">
+            <span class="term-prompt">&gt; PASSKEY:</span>
+            <input type="password" id="password" required />
+          </label>
+
+          <button type="submit" class="term-submit">[ AUTHENTICATE ]</button>
+          <p id="status-msg" class="term-status"></p>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      const powerButton = document.getElementById("power");
+      const bootLog = document.getElementById("boot-log");
+      const crtScreen = document.getElementById("crt-screen");
+      const pressKey = document.getElementById("press-key");
+      const loginForm = document.getElementById("login-form");
+      const usernameInput = document.getElementById("username");
+      const passwordInput = document.getElementById("password");
+      const statusMsg = document.getElementById("status-msg");
+
+      const bootLines = [
+        "> POWER SIGNAL DETECTED...",
+        "> INITIALIZING DISPLAY DRIVER...",
+        "> LOADING VIDEO BUFFER: OK",
+        "> LAUNCHING TERMINAL..."
+      ];
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      // ===== WEB AUDIO SYNTHESIS =====
+      let audioCtx;
+      let noiseBuffer;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const bufferSize = audioCtx.sampleRate;
+          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playKeySound(char) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = char === " " ? 900 : 1800 + Math.random() * 600;
+        filter.Q.value = 1.5;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+        noise.connect(filter).connect(gain).connect(audioCtx.destination);
+        noise.start(now, Math.random() * 0.5, 0.03);
+
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(char === " " ? 160 : 320 + Math.random() * 80, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.02);
+
+        oscGain.gain.setValueAtTime(0.05, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+
+        osc.connect(oscGain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.025);
+      }
+
+      function playCrtBootSound() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const thumpOsc = audioCtx.createOscillator();
+        const thumpGain = audioCtx.createGain();
+        thumpOsc.type = "sawtooth";
+        thumpOsc.frequency.setValueAtTime(95, now);
+        thumpOsc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+
+        const lowpass = audioCtx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = 180;
+
+        thumpGain.gain.setValueAtTime(0.35, now);
+        thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        thumpOsc.connect(lowpass).connect(thumpGain).connect(audioCtx.destination);
+        thumpOsc.start(now);
+        thumpOsc.stop(now + 0.45);
+
+        const staticNoise = audioCtx.createBufferSource();
+        staticNoise.buffer = noiseBuffer;
+
+        const highpass = audioCtx.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = 3500;
+
+        const staticGain = audioCtx.createGain();
+        staticGain.gain.setValueAtTime(0.001, now);
+        staticGain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+        staticGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        staticNoise.connect(highpass).connect(staticGain).connect(audioCtx.destination);
+        staticNoise.start(now, 0, 0.38);
+
+        const whineOsc = audioCtx.createOscillator();
+        const whineGain = audioCtx.createGain();
+        whineOsc.type = "sine";
+        whineOsc.frequency.setValueAtTime(1800, now + 0.02);
+        whineOsc.frequency.exponentialRampToValueAtTime(11500, now + 0.45);
+
+        whineGain.gain.setValueAtTime(0.001, now + 0.02);
+        whineGain.gain.linearRampToValueAtTime(0.045, now + 0.12);
+        whineGain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+
+        whineOsc.connect(whineGain).connect(audioCtx.destination);
+        whineOsc.start(now + 0.02);
+        whineOsc.stop(now + 1.45);
+      }
+
+      // ===== BOOT SEQUENCE =====
+      async function runTypingSequence() {
+        bootLog.classList.add("is-visible");
+        bootLog.setAttribute("aria-hidden", "false");
+
+        const cursor = document.createElement("span");
+        cursor.className = "insert-bar";
+
+        for (const text of bootLines) {
+          const line = document.createElement("p");
+          line.className = "log-line";
+          const textNode = document.createTextNode("");
+          line.append(textNode, cursor);
+          bootLog.append(line);
+
+          cursor.classList.add("is-typing");
+          for (const char of text) {
+            textNode.data += char;
+            playKeySound(char);
+            await wait(32 + Math.random() * 28);
+          }
+          cursor.classList.remove("is-typing");
+          await wait(280);
+        }
+
+        await wait(350);
+        bootLog.classList.add("is-exiting");
+        await wait(300);
+        bootLog.hidden = true;
+      }
+
+      // ===== PRESS ANY KEY -> SHOW LOGIN =====
+      function enablePressAnyKey() {
+        const handleContinue = (e) => {
+          if (e.type === "keydown") e.preventDefault();
+
+          window.removeEventListener("keydown", handleContinue);
+          pressKey.removeEventListener("click", handleContinue);
+
+          playKeySound(" ");
+          pressKey.hidden = true;
+          loginForm.classList.add("is-visible");
+          usernameInput.focus();
+        };
+
+        window.addEventListener("keydown", handleContinue);
+        pressKey.addEventListener("click", handleContinue);
+      }
+
+      powerButton.addEventListener("click", async () => {
+        if (powerButton.classList.contains("is-awake")) return;
+
+        initAudio();
+
+        // 1. Wake & fade out the power button
+        powerButton.classList.add("is-awake");
+        powerButton.setAttribute("aria-pressed", "true");
+        await wait(400);
+
+        powerButton.classList.add("is-exiting");
+        await wait(500);
+        powerButton.hidden = true;
+
+        // 2. Run the typing animation with key clicks
+        await runTypingSequence();
+
+        // 3. Trigger the CRT TV boot-up animation + sound
+        playCrtBootSound();
+        crtScreen.classList.add("is-booting");
+        crtScreen.setAttribute("aria-hidden", "false");
+
+        // 4. Enable "Press any key to continue" after CRT turns on
+        await wait(750);
+        enablePressAnyKey();
+      });
+
+      // Play key click sounds while typing into login inputs
+      [usernameInput, passwordInput].forEach((input) => {
+        input.addEventListener("keydown", (e) => {
+          if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") {
+            playKeySound(e.key);
+          }
+        });
+      });
+
+  loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  statusMsg.textContent = "> VERIFYING...";
+
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || "";
+
+  try {
+    const res = await fetch("{% url 'api_login' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken
+      },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+    if (res.ok) {
+      statusMsg.textContent = `> ${data.message}`;
+      if (data.redirect) {
+        setTimeout(() => {
+          window.location.href = data.redirect;
+        }, 400);
+      }
+    } else {
+      statusMsg.textContent = `> ${data.error || "ACCESS DENIED."}`;
+    }
+  } catch (err) {
+    statusMsg.textContent = "> CONNECTION REFUSED: SERVER OFFLINE.";
+  }
+});
+    </script>
+  </body>
+</html>
