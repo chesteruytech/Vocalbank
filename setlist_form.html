@@ -1,0 +1,58 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // MODIFY SETLIST ENTRY{% endblock %}
+{% block header_title %}MODIFY SETLIST ENTRY{% endblock %}
+
+{% block extra_css %}
+<style>
+  .panel-box { max-width: 760px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; EDITING CONCERT #{{ setlist.concertid_id }} / SONG #{{ setlist.songid_id }}:</p>
+
+  <form method="POST" action="{% url 'UCS' setlist.concertid_id setlist.songid_id %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="concertid">CONCERT *</label>
+        <select id="concertid" name="concertid" class="term-select" required>
+          {% for c in concerts %}
+            <option value="{{ c.concertid }}" {% if setlist.concertid_id == c.concertid %}selected{% endif %}>
+              #{{ c.concertid }} - {{ c.name }} ({{ c.city }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="songid">SONG *</label>
+        <select id="songid" name="songid" class="term-select" required>
+          {% for s in songs %}
+            <option value="{{ s.songid }}" {% if setlist.songid_id == s.songid %}selected{% endif %}>
+              #{{ s.songid }} - {{ s.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="set">SET CODE (1 CHAR) *</label>
+        <input type="text" id="set" name="set" value="{{ setlist.set }}" class="term-input" maxlength="1" required>
+      </div>
+
+      <div class="field-group">
+        <label for="track">TRACK ORDER *</label>
+        <input type="number" id="track" name="track" value="{{ setlist.track }}" class="term-input" min="1" required>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="glow-btn">[ SAVE CHANGES ]</button>
+      <a href="{% url 'CS' %}" class="glow-btn glow-btn--danger">[ CANCEL ]</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

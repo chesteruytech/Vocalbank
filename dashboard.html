@@ -1,0 +1,116 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // MAIN TERMINAL{% endblock %}
+{% block header_title %}MAIN_MENU{% endblock %}
+
+{% block extra_css %}
+<style>
+  .module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .module-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    text-decoration: none;
+    color: var(--crt-glow);
+    border: 1px solid var(--crt-dim);
+    background: rgba(85, 255, 255, 0.02);
+    padding: 1.2rem;
+    transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, text-shadow 220ms ease, transform 180ms ease;
+  }
+
+  .module-card:hover,
+  .module-card:focus-visible {
+    outline: none;
+    border-color: var(--crt-glow);
+    background: rgba(85, 255, 255, 0.09);
+    box-shadow: 0 0 18px rgba(85, 255, 255, 0.45), inset 0 0 10px rgba(85, 255, 255, 0.15);
+    text-shadow: 0 0 8px rgba(85, 255, 255, 0.85);
+    transform: translateY(-2px);
+  }
+
+  .card-header { display: flex; justify-content: space-between; align-items: baseline; }
+  .card-title { font-size: 1rem; font-weight: bold; letter-spacing: 0.15em; margin: 0; }
+  .card-count { font-size: 0.85rem; padding: 2px 7px; border: 1px solid var(--crt-dim); }
+  .card-desc { font-size: 0.78rem; line-height: 1.45; color: rgba(85, 255, 255, 0.75); margin: 0; }
+  .card-action { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  .footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--crt-dim);
+  }
+
+  .footer-bar .section-label { margin: 0; }
+  .footer-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<p class="section-label">&gt; SELECT DATABASE TABLE TO MANAGE (ADD / UPDATE / REMOVE):</p>
+
+<section class="module-grid">
+  <a href="{% url 'P' %}" class="module-card">
+    <div class="card-header">
+      <h2 class="card-title">PRODUCERS</h2>
+      <span class="card-count">{{ counts.producers }} REC</span>
+    </div>
+    <p class="card-desc">Manage Vocaloid music creators, aliases, countries, and active status.</p>
+    <span class="card-action">[ ACCESS TABLE &gt; ]</span>
+  </a>
+
+  <a href="{% url 'V' %}" class="module-card">
+    <div class="card-header">
+      <h2 class="card-title">VOCALOIDS</h2>
+      <span class="card-count">{{ counts.vocaloids }} REC</span>
+    </div>
+    <p class="card-desc">Manage virtual singer voicebanks, companies, languages, and release dates.</p>
+    <span class="card-action">[ ACCESS TABLE &gt; ]</span>
+  </a>
+
+  <a href="{% url 'S' %}" class="module-card">
+    <div class="card-header">
+      <h2 class="card-title">SONGS</h2>
+      <span class="card-count">{{ counts.songs }} REC</span>
+    </div>
+    <p class="card-desc">Manage song catalog, albums, durations, and linked producers/vocaloids.</p>
+    <span class="card-action">[ ACCESS TABLE &gt; ]</span>
+  </a>
+
+  <a href="{% url 'C' %}" class="module-card">
+    <div class="card-header">
+      <h2 class="card-title">CONCERTS</h2>
+      <span class="card-count">{{ counts.concerts }} REC</span>
+    </div>
+    <p class="card-desc">Manage live Vocaloid tours, venues, cities, legs, and dates.</p>
+    <span class="card-action">[ ACCESS TABLE &gt; ]</span>
+  </a>
+
+  <a href="{% url 'CS' %}" class="module-card">
+    <div class="card-header">
+      <h2 class="card-title">SETLISTS</h2>
+      <span class="card-count">{{ counts.setlists }} REC</span>
+    </div>
+    <p class="card-desc">Assign songs to live concert sets and manage track order.</p>
+    <span class="card-action">[ ACCESS TABLE &gt; ]</span>
+  </a>
+</section>
+
+<footer class="footer-bar">
+  <span class="section-label">&gt; DIAGNOSTICS &amp; REPORTS:</span>
+  <div class="footer-actions">
+    <a href="{% url 'PAR' %}?year=2024&month=11" class="glow-btn">[ PRODUCER ACTIVITY JSON ]</a>
+    <a href="{% url 'admin:index' %}" class="glow-btn">[ DJANGO ADMIN ]</a>
+  </div>
+</footer>
+{% endblock %}

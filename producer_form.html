@@ -1,0 +1,90 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // MODIFY PRODUCER #{{ producer.producerid }}{% endblock %}
+{% block header_title %}MODIFY PRODUCER #{{ producer.producerid }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .panel-box { max-width: 760px; }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.15rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+  }
+
+  .term-check {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--crt-dim);
+    background: rgba(85, 255, 255, 0.03);
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+  }
+
+  .term-check:checked {
+    border-color: var(--crt-glow);
+    background: rgba(85, 255, 255, 0.2);
+    box-shadow: 0 0 8px rgba(85, 255, 255, 0.45);
+  }
+
+  .term-check:checked::before {
+    content: "X";
+    color: var(--crt-glow);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: bold;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; EDITING RECORD ID #{{ producer.producerid }}:</p>
+
+  <form method="POST" action="{% url 'UP' producer.producerid %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="name">PRODUCER NAME *</label>
+        <input type="text" id="name" name="name" value="{{ producer.name }}" class="term-input" maxlength="50" required>
+      </div>
+
+      <div class="field-group">
+        <label for="alias">ALIAS / CIRCLE</label>
+        <input type="text" id="alias" name="alias" value="{{ producer.alias|default:'' }}" class="term-input" maxlength="100">
+      </div>
+
+      <div class="field-group">
+        <label for="country">COUNTRY *</label>
+        <input type="text" id="country" name="country" value="{{ producer.country }}" class="term-input" maxlength="50" required>
+      </div>
+
+      <div class="field-group">
+        <label for="debutyear">DEBUT YEAR *</label>
+        <input type="number" id="debutyear" name="debutyear" value="{{ producer.debutyear }}" class="term-input" min="1901" max="2155" required>
+      </div>
+
+      <div class="field-group">
+        <label for="isactive">ACTIVITY STATUS</label>
+        <label class="check-row" for="isactive">
+          <input type="checkbox" id="isactive" name="isactive" class="term-check" {% if producer.isactive %}checked{% endif %}>
+          <span>CURRENTLY ACTIVE</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="glow-btn">[ SAVE CHANGES ]</button>
+      <a href="{% url 'P' %}" class="glow-btn glow-btn--danger">[ CANCEL ]</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // PRODUCERS{% endblock %}
+{% block header_title %}TABLE: PRODUCER{% endblock %}
+
+{% block extra_css %}
+<style>
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.15rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+  }
+
+  .term-check {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--crt-dim);
+    background: rgba(85, 255, 255, 0.03);
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+  }
+
+  .term-check:checked {
+    border-color: var(--crt-glow);
+    background: rgba(85, 255, 255, 0.2);
+    box-shadow: 0 0 8px rgba(85, 255, 255, 0.45);
+  }
+
+  .term-check:checked::before {
+    content: "X";
+    color: var(--crt-glow);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: bold;
+  }
+
+  .badge-status {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--crt-dim);
+  }
+
+  .badge-status--inactive {
+    border-color: rgba(255, 85, 119, 0.45);
+    color: var(--crt-danger);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; ADD NEW PRODUCER RECORD:</p>
+  <form method="POST" action="{% url 'P' %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="name">PRODUCER NAME *</label>
+        <input type="text" id="name" name="name" class="term-input" maxlength="50" required placeholder="e.g. DECO*27">
+      </div>
+
+      <div class="field-group">
+        <label for="alias">ALIAS / CIRCLE</label>
+        <input type="text" id="alias" name="alias" class="term-input" maxlength="100" placeholder="e.g. supercell">
+      </div>
+
+      <div class="field-group">
+        <label for="country">COUNTRY *</label>
+        <input type="text" id="country" name="country" class="term-input" maxlength="50" required placeholder="e.g. Japan">
+      </div>
+
+      <div class="field-group">
+        <label for="debutyear">DEBUT YEAR *</label>
+        <input type="number" id="debutyear" name="debutyear" class="term-input" min="1901" max="2155" required placeholder="e.g. 2008">
+      </div>
+
+      <div class="field-group">
+        <label for="isactive">ACTIVITY STATUS</label>
+        <label class="check-row" for="isactive">
+          <input type="checkbox" id="isactive" name="isactive" class="term-check" checked>
+          <span>CURRENTLY ACTIVE</span>
+        </label>
+      </div>
+    </div>
+    <button type="submit" class="glow-btn">[ + INSERT RECORD ]</button>
+  </form>
+</section>
+
+<section>
+  <p class="section-label">&gt; PRODUCER RECORDS ({{ producers|length }} FOUND):</p>
+
+  <form method="GET" action="{% url 'P' %}" class="search-bar">
+    <input type="text" name="search" value="{{ search }}" class="term-input" placeholder="Search by Producer ID or Name...">
+    <select name="status" class="term-select" style="max-width: 190px;" aria-label="Filter by status">
+      <option value="">ALL STATUSES</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>ACTIVE ONLY</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>INACTIVE ONLY</option>
+    </select>
+    <button type="submit" class="glow-btn">[ FILTER ]</button>
+    {% if search or status %}
+      <a href="{% url 'P' %}" class="glow-btn">[ CLEAR ]</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="term-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>NAME</th>
+          <th>ALIAS</th>
+          <th>COUNTRY</th>
+          <th>DEBUT</th>
+          <th>STATUS</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in producers %}
+        <tr>
+          <td>#{{ p.producerid }}</td>
+          <td><strong>{{ p.name }}</strong></td>
+          <td>{{ p.alias|default:"—" }}</td>
+          <td>{{ p.country }}</td>
+          <td>{{ p.debutyear }}</td>
+          <td>
+            {% if p.isactive %}
+              <span class="badge-status">ACTIVE</span>
+            {% else %}
+              <span class="badge-status badge-status--inactive">INACTIVE</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="action-cell">
+              <a href="{% url 'UP' p.producerid %}" class="glow-btn">[ MODIFY ]</a>
+              <form method="POST" action="{% url 'DP' p.producerid %}" onsubmit="return confirm('DELETE PRODUCER #{{ p.producerid }} ({{ p.name|escapejs }})?');">
+                {% csrf_token %}
+                <button type="submit" class="glow-btn glow-btn--danger">[ REMOVE ]</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">
+            &gt; NO PRODUCER RECORDS FOUND IN DATABASE.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

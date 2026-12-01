@@ -1,0 +1,100 @@
+{% extends "app/base.html" %}
+
+{% block title %}VOCALBANK // VOCALOIDS{% endblock %}
+{% block header_title %}TABLE: VOCALOID{% endblock %}
+
+{% block content %}
+<section class="panel-box">
+  <p class="section-label">&gt; ADD NEW VOCALOID VOICEBANK:</p>
+  <form method="POST" action="{% url 'V' %}">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="name">VOCALOID NAME *</label>
+        <input type="text" id="name" name="name" class="term-input" maxlength="20" required placeholder="e.g. Hatsune Miku">
+      </div>
+
+      <div class="field-group">
+        <label for="company">DEVELOPER / COMPANY</label>
+        <input type="text" id="company" name="company" class="term-input" maxlength="50" placeholder="e.g. Crypton Future Media, Inc.">
+      </div>
+
+      <div class="field-group">
+        <label for="releasedate">RELEASE DATE *</label>
+        <input type="date" id="releasedate" name="releasedate" class="term-input" required>
+      </div>
+
+      <div class="field-group">
+        <label for="gender">GENDER *</label>
+        <select id="gender" name="gender" class="term-select" required>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Chimera">Chimera</option>
+        </select>
+      </div>
+
+      <div class="field-group field-group--full">
+        <label for="language">SUPPORTED LANGUAGES *</label>
+        <input type="text" id="language" name="language" class="term-input" maxlength="75" required placeholder="e.g. Japanese, English, Chinese">
+      </div>
+    </div>
+    <button type="submit" class="glow-btn">[ + INSERT RECORD ]</button>
+  </form>
+</section>
+
+<section>
+  <p class="section-label">&gt; VOCALOID RECORDS ({{ vocaloid|length }} FOUND):</p>
+
+  <form method="GET" action="{% url 'V' %}" class="search-bar">
+    <input type="text" name="search" value="{{ search }}" class="term-input" placeholder="Search by Vocaloid ID or Name...">
+    <input type="text" name="company" value="{{ company }}" class="term-input" placeholder="Exact company name...">
+    <button type="submit" class="glow-btn">[ FILTER ]</button>
+    {% if search or company %}
+      <a href="{% url 'V' %}" class="glow-btn">[ CLEAR ]</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="term-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>NAME</th>
+          <th>COMPANY</th>
+          <th>LANGUAGES</th>
+          <th>RELEASE DATE</th>
+          <th>GENDER</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in vocaloid %}
+        <tr>
+          <td>#{{ v.vocaloid }}</td>
+          <td><strong>{{ v.name }}</strong></td>
+          <td>{{ v.company|default:"—" }}</td>
+          <td class="cell-desc">{{ v.language }}</td>
+          <td class="cell-nowrap">{{ v.releasedate|date:"Y-m-d" }}</td>
+          <td>{{ v.gender }}</td>
+          <td>
+            <div class="action-cell">
+              <a href="{% url 'UV' v.vocaloid %}" class="glow-btn">[ MODIFY ]</a>
+              <form method="POST" action="{% url 'DV' v.vocaloid %}" onsubmit="return confirm('DELETE VOCALOID #{{ v.vocaloid }} ({{ v.name|escapejs }})?');">
+                {% csrf_token %}
+                <button type="submit" class="glow-btn glow-btn--danger">[ REMOVE ]</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">
+            &gt; NO VOCALOID RECORDS FOUND IN DATABASE.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
