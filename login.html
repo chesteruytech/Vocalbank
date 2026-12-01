@@ -346,21 +346,7 @@
 
         <p id="press-key" class="press-key">Press any key to continue</p>
 
-       <form id="login-form" class="login-panel" autocomplete="off">
-          {% csrf_token %}
-          <label class="term-row">
-            <span class="term-prompt">&gt; USER_ID:</span>
-            <input type="text" id="username" spellcheck="false" required />
-          </label>
-
-          <label class="term-row">
-            <span class="term-prompt">&gt; PASSKEY:</span>
-            <input type="password" id="password" required />
-          </label>
-
-          <button type="submit" class="term-submit">[ AUTHENTICATE ]</button>
-          <p id="status-msg" class="term-status"></p>
-        </form>
+  
       </div>
     </main>
 
@@ -591,6 +577,50 @@
         } catch (err) {
           statusMsg.textContent = "> CONNECTION REFUSED: SERVER OFFLINE.";
         }
+      });
+    function enablePressAnyKey() {
+        const handleContinue = (e) => {
+          if (e.type === "keydown") e.preventDefault();
+
+          window.removeEventListener("keydown", handleContinue);
+          pressKey.removeEventListener("click", handleContinue);
+
+          playKeySound(" ");
+          pressKey.textContent = "> LOADING DATABASE...";
+          setTimeout(() => {
+            window.location.href = "{% url 'dashboard' %}";
+          }, 300);
+        };
+
+        window.addEventListener("keydown", handleContinue);
+        pressKey.addEventListener("click", handleContinue);
+      }
+
+      powerButton.addEventListener("click", async () => {
+        if (powerButton.classList.contains("is-awake")) return;
+
+        initAudio();
+
+        // 1. Wake & fade out the power button
+        powerButton.classList.add("is-awake");
+        powerButton.setAttribute("aria-pressed", "true");
+        await wait(400);
+
+        powerButton.classList.add("is-exiting");
+        await wait(500);
+        powerButton.hidden = true;
+
+        // 2. Run the typing animation with key clicks
+        await runTypingSequence();
+
+        // 3. Trigger the CRT TV boot-up animation + sound
+        playCrtBootSound();
+        crtScreen.classList.add("is-booting");
+        crtScreen.setAttribute("aria-hidden", "false");
+
+        // 4. Enable "Press any key to continue" after CRT turns on
+        await wait(750);
+        enablePressAnyKey();
       });
     </script>
   </body>
