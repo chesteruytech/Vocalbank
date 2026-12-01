@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.db import connection, IntegrityError
 from django.db.models import Q
 from django.contrib import messages
@@ -61,22 +61,28 @@ def delete_producer(request, producerid):
 
 
 def producer_activity_report(request):
-    rows = None
-    year = request.GET.get('year')
-    month = request.GET.get('month')
-    if year and month:
-        with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT p.producerid, p.name, p.isactive, COUNT(s.songid) AS songs_released
-                FROM producer p
-                JOIN song s ON s.producerid = p.producerid
-                WHERE YEAR(s.releasedate) = %s AND MONTH(s.releasedate) = %s
-                GROUP BY p.producerid, p.name, p.isactive
-                ORDER BY songs_released DESC
-            """, [year, month])
-            rows = cursor.fetchall()
-    return render(request, 'app/producer_report.html',
-                  {'rows': rows, 'year': year, 'month': month})
+    try:
+        year, month = int(request.GET["year"]), int(request.GET["month"])
+    except (KeyError, ValueError):
+        return JsonResponse({"error": "Provide valid year and month integers."}, status=400)
+
+    if not 1000 <= year <= 9999 or not 1 <= month <= 12:
+        return JsonResponse({"error": "Year must be 1000–9999 and month 1–12."}, status=400)
+
+    sql = """
+        SELECT p.producerid, p.name, p.isactive, COUNT(s.songid) AS songs_released
+        FROM producer p
+        LEFT JOIN song s ON s.producerid = p.producerid
+            AND YEAR(s.releasedate) = %s AND MONTH(s.releasedate) = %s
+        GROUP BY p.producerid, p.name, p.isactive
+        ORDER BY p.name, p.producerid
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [year, month])
+        columns = [column[0] for column in cursor.description]
+        results = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    return JsonResponse({"year": year, "month": month, "results": results})
 
 def setlist(request):
     if request.method == "POST":
