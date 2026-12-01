@@ -23,7 +23,7 @@ urlpatterns = [
     path('dlsu_ccinfom/', admin.site.urls),
 
     # # Concert Model
-    path('concerts/', views.concert, name='C'),
+    path('concerts/', views.concerts, name='C'),
     path('concerts/modify/<int:concertid>', views.update_concert, name='UC'),
     path('concerts/remove/<int:concertid>', views.delete_concert, name='DC'),
 
