@@ -121,7 +121,7 @@ def update_setlist(request, concertid, songid):
         )
         return redirect('CS')
 
-    context = {'setlist': exist,
+    context = {'setlist': u_setlist,
                'concerts': Concert.objects.all().order_by('name'),
                'songs': Song.objects.all().order_by('title')}
     return render(request, 'app/setlist_form.html', context)
@@ -238,3 +238,20 @@ def delete_vocaloid(request, vocaloid):
     d_vocaloid = get_object_or_404(VOCALOID, pk=vocaloid)
     d_vocaloid.delete()
     return redirect('V')
+
+def vocaloid_usage_report(request):
+    rows = None
+    year = request.GET.get('year')
+    if year:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT v.vocaloid, v.name, COUNT(s.songid) AS songs_released
+                FROM vocaloid v
+                JOIN song s ON v.vocaloid = s.vocaloid
+                WHERE YEAR(s.releasedate) = %s
+                GROUP BY v.vocaloid, v.name
+                ORDER BY v.vocaloid
+            """, [year])
+            rows = cursor.fetchall()
+    return render(request, 'app/vocaloid_report.html',
+                  {'rows': rows, 'year': year})
