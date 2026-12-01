@@ -25,6 +25,7 @@ class Producer(models.Model):
         managed = False
 
 class Setlist(models.Model):
+    pk = models.CompositePrimaryKey('concertid', 'songid')
     concertid = models.ForeignKey('Concert', on_delete=models.DO_NOTHING, db_column='concertid')
     songid = models.ForeignKey('Song', on_delete=models.DO_NOTHING, db_column='songid')
     set = models.CharField(max_length=1)

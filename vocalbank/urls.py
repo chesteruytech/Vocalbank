@@ -26,6 +26,7 @@ urlpatterns = [
     path('concerts/', views.concerts, name='C'),
     path('concerts/modify/<int:concertid>', views.update_concert, name='UC'),
     path('concerts/remove/<int:concertid>', views.delete_concert, name='DC'),
+    path('reports/concert-performance/', views.concert_performance_report, name='PAR'),
 
     # Producer Model
     path('producers/', views.producers, name='P'),

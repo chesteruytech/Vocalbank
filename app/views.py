@@ -4,6 +4,7 @@ from django.db import connection, IntegrityError
 from django.db.models import Q
 from django.contrib import messages
 from .models import Concert, Producer, Setlist, Song, VOCALOID
+from datetime import date, datetime
 
 # Create your views here.
 def maintenance(request):
@@ -53,6 +54,31 @@ def delete_concert(request, concertid):
     d_concert = get_object_or_404(Concert, pk=concertid)
     d_concert.delete()
     return redirect('C')
+
+def concert_performance_report(request):
+    try:
+        year = int(request.GET.get("year"))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Provide a valid year."}, status=400)
+
+    if not 2000 <= year <= datetime.now().year + 1:
+        return JsonResponse({"error": "Year must be 2000–present."}, status=400)
+
+    sql = """SELECT p.producerid, p.name, p.alias, COUNT(DISTINCT c.concertid) AS concerts_held, COUNT(*) AS setlist_entries
+             FROM concert c
+             JOIN setlist cs ON c.concertid = cs.concertid
+             JOIN song s ON cs.songid = s.songid
+             JOIN producer p ON s.producerid = p.producerid
+             WHERE c.date >= %s AND c.date < %s
+             GROUP BY p.producerid, p.name, p.alias
+             ORDER BY p.name"""
+
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [date(year, 1, 1), date(year + 1, 1, 1)])
+        columns = [column[0] for column in cursor.description]
+        results = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    return JsonResponse({"year": year, "results": results})
 
 def producers(request):
     if request.method == "POST":
