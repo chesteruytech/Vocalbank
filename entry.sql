@@ -47,15 +47,15 @@ CREATE TABLE `producer` (
 
 LOCK TABLES `producer` WRITE;
 /*!40000 ALTER TABLE `producer` DISABLE KEYS */;
-INSERT INTO `producer` VALUES (1,'wowaka',NULL,'Japan',2009,0),
+INSERT INTO `producer` VALUES (1,'wowaka','Genjitsutouhi-P','Japan',2009,0),
                               (2,'DECO*27',NULL,'Japan',2008,1),
                               (3,'ryo','supercell','Japan',2007,1),
                               (4,'Hachi','Kenshi Yonezu','Japan',2009,1),
-                              (5,'Kurousa-P','WhiteFlame','Japan',2008,1),
+                              (5,'Kurousa-P','WhiteFlame','Japan',2008,0),
                               (6,'kz','livetune','Japan',2007,1),
                               (7,'PinocchioP',NULL,'Japan',2009,1),
-                              (8,'Kikuo',NULL,'Japan',2012,1),
-                              (9,'Mitchie M',NULL,'Japan',2008,1),
+                              (8,'Kikuo',NULL,'Japan',2010,1),
+                              (9,'Mitchie M',NULL,'Japan',2011,1),
                               (10,'cosMo@Bousou-P','cosMo','Japan',2007,1);
 /*!40000 ALTER TABLE `producer` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -128,16 +128,16 @@ CREATE TABLE `song` (
 
 LOCK TABLES `song` WRITE;
 /*!40000 ALTER TABLE `song` DISABLE KEYS */;
-INSERT INTO `song` VALUES (1,3,3,'Melt','2007-12-07','supercell','00:05:09',NULL),
-                          (2,3,3,'World is Mine','2008-05-31','supercell','00:04:11',NULL),
-                          (3,3,5,'Senbonzakura','2011-09-17','Senbonzakura','00:04:02',NULL),
-                          (4,3,1,'Rolling Girl','2010-05-08','Unhappy Refrain','00:03:22',NULL),
-                          (5,3,1,'Unknown Mother-Goose','2010-04-30','Unhappy Refrain','00:03:36',NULL),
-                          (6,3,6,'Tell Your World','2011-08-01','Tell Your World','00:04:09',NULL),
-                          (7,3,10,'The Disappearance of Hatsune Miku','2008-02-12',NULL,'00:09:13',NULL),
-                          (8,3,2,'Monitoring','2010-06-01',NULL,'00:03:28',NULL),
-                          (9,3,4,'Donut Hole','2013-07-01','Diorama','00:03:47',NULL),
-                          (10,3,7,'Aijou Deadline','2010-09-01',NULL,'00:03:15',NULL);
+INSERT INTO `song` VALUES (1,3,3,'Melt','2007-12-07','supercell','00:04:16',NULL),
+                          (2,3,3,'World is Mine','2008-05-31','supercell','00:04:15',NULL),
+                          (3,3,5,'Senbonzakura','2011-09-17','Senbonzakura','00:04:06',NULL),
+                          (4,3,1,'Rolling Girl','2010-02-14','Unhappy Refrain','00:03:16',NULL),
+                          (5,3,1,'Unknown Mother-Goose','2017-08-22','HATSUNE MIKU 10th Anniversary Album Re:Start','00:04:45',NULL),
+                          (6,3,6,'Tell Your World','2012-01-18','Tell Your World','00:04:17',NULL),
+                          (7,3,10,'The Disappearance of Hatsune Miku','2008-04-09','初音ミクの消失','00:04:47',NULL),
+                          (8,3,2,'Monitoring','2024-11-22','TRANSFORM','00:02:56',NULL),
+                          (9,7,4,'Donut Hole','2013-10-28','YANKEE','00:03:30',NULL),
+                          (10,3,7,'God-ish','2021-09-17','神っぽいな','00:03:25','https://youtu.be/EHBFKhLUVig');
 /*!40000 ALTER TABLE `song` ENABLE KEYS */;
 UNLOCK TABLES;
 
